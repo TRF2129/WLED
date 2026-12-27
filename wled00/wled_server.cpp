@@ -228,6 +228,9 @@ static void handleUpload(AsyncWebServerRequest *request, const String& filename,
       request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("Config restore ok.\nRebooting..."));
     } else {
       if (filename.indexOf(F("palette")) >= 0 && filename.indexOf(F(".json")) >= 0) loadCustomPalettes();
+      #ifdef WLED_ENABLE_CUSTOM_FX
+      if (filename.indexOf(F("effect")) >= 0 && filename.indexOf(F(".txt")) >= 0) requestCustomFxReload();
+      #endif
       request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("File Uploaded!"));
     }
     cacheInvalidate++;
@@ -322,6 +325,9 @@ static void createEditHandler() {
       else
         request->send(200, FPSTR(CONTENT_TYPE_PLAIN), F("File deleted"));
       updateFSInfo(); // refresh memory usage info
+      #ifdef WLED_ENABLE_CUSTOM_FX
+      if (path.startsWith(F("/effect"))) requestCustomFxReload();
+      #endif
       return;
     }
 
@@ -502,6 +508,10 @@ void initServer()
         [](AsyncWebServerRequest *request, const String& filename, size_t index, uint8_t *data,
                       size_t len, bool isFinal) {handleUpload(request, filename, index, data, len, isFinal);}
   );
+
+  #ifdef WLED_ENABLE_CUSTOM_FX
+  initCustomFxServer();
+  #endif
 
   createEditHandler(); // initialize "/edit" handler, access is protected by "correctPIN"
 

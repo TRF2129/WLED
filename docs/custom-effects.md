@@ -1,0 +1,41 @@
+# Custom effects
+
+Effects can be added to a running controller as small text files, without building or flashing firmware.
+Open **Effects** below the color picker, or `http://<controller>/customfx.htm`. Pick one of the 8 slots, write or open
+an effect, and press **Save & run**. A program with an error is refused with its line number and never replaces a working effect.
+
+Slot 1 to 8 are the files `/effect0.txt` to `/effect7.txt` and the permanent effect IDs `238` to `245`, so presets and
+Home Assistant keep working after an effect was edited. The integration has to be reloaded to show a new name.
+Synchronized controllers receive the effect ID only: save the same file in the same slot of each of them.
+
+The feature is available in builds with `-D WLED_ENABLE_CUSTOM_FX`, which `esp32dev` sets.
+
+## Example
+
+```text
+name: Breathing Pair
+controls: Speed,Depth
+defaults: sx=128,ix=160
+
+# The lights take turns
+p = cycle(mix(10, 2, speed)) + i * 0.5
+color(0, 1 - intensity * wave(p))
+```
+
+The program runs once for each light in each frame, and the last color that was set is shown. It has no loops and no
+memory between frames, so it cannot hang the controller, and synchronized controllers show the same frame.
+The web page contains more examples and the list of all functions.
+
+- Prefer `cycle(seconds)` to `t` for motion. It is exact for weeks, while `t` restarts every hour.
+- Colors and levels range from 0 to 1, and values outside of this range are limited.
+- Limits: 4096 bytes, 320 instructions, 64 different numbers and 16 variables.
+
+## Automation
+
+```sh
+curl -H 'Content-Type: application/octet-stream' --data-binary @my-effect.txt 'http://CONTROLLER_IP/customfx?slot=0'
+curl 'http://CONTROLLER_IP/customfx'                        # slots, names and errors
+curl -X DELETE 'http://CONTROLLER_IP/customfx?slot=0'
+```
+
+If a settings PIN is configured, unlock the settings first.

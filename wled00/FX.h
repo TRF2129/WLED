@@ -394,8 +394,10 @@ extern byte realtimeMode;           // used in getMappedPixelIndex()
 #define FX_MODE_HOUSE_SNOWMELT         235
 #define FX_MODE_HOUSE_NEWYEAR          236
 #define FX_MODE_HOUSE_NEWYEAR_PREVIEW  237
+#define FX_MODE_CUSTOM_FIRST           238  // effects loaded from files, see custom_fx.cpp
+#define CUSTOM_FX_SLOTS                8
 // AI: end
-#define MODE_COUNT                     238
+#define MODE_COUNT                     (FX_MODE_CUSTOM_FIRST + CUSTOM_FX_SLOTS)
 
 
 #define TRANSITION_FADE            0x00  // universal
@@ -1008,6 +1010,7 @@ class WS2812FX {
     uint8_t getLastActiveSegmentId() const;
     uint8_t getActiveSegsLightCapabilities(bool selectedOnly = false) const;
     uint8_t addEffect(uint8_t id, mode_ptr mode_fn, const char *mode_name);         // add effect to the list - mode_name must point to PROGMEM; defined in FX.cpp;
+    void setCustomEffect(uint8_t id, mode_ptr mode_fn, const char *mode_name);      // replace an effect loaded from a file, nullptr frees the slot; defined in FX.cpp
 
     inline uint8_t getBrightness() const    { return _brightness; }       // returns current strip brightness
     inline static constexpr unsigned getMaxSegments() { return MAX_NUM_SEGMENTS; }  // returns maximum number of supported segments (fixed value)

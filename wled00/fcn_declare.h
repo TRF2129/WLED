@@ -618,6 +618,20 @@ void serveJsonError(AsyncWebServerRequest* request, uint16_t code, uint16_t erro
 void serveSettings(AsyncWebServerRequest* request, bool post = false);
 void serveSettingsJS(AsyncWebServerRequest* request);
 
+//crash_report.cpp
+#ifdef WLED_ENABLE_CRASH_REPORT
+void initCrashReport();
+void loadCrashReport();
+void serializeCrashReport(JsonObject root);
+#endif
+
+//custom_fx.cpp
+#ifdef WLED_ENABLE_CUSTOM_FX
+void requestCustomFxReload(); // safe to call from any task
+void handleCustomFx();
+void initCustomFxServer();
+#endif
+
 //ws.cpp
 void handleWs();
 void wsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventType type, void * arg, uint8_t *data, size_t len);

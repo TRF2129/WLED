@@ -265,6 +265,9 @@ void WLED::loop()
     strip.deserializeMap(loadLedmap);
     loadLedmap = -1;
   }
+  #ifdef WLED_ENABLE_CUSTOM_FX
+  handleCustomFx();
+  #endif
   yield();
   if (configNeedsWrite) serializeConfigToFS();
 
@@ -436,6 +439,9 @@ void WLED::setup()
   #endif
   DEBUG_PRINTLN();
   DEBUG_PRINTF_P(PSTR("---WLED %s %u INIT---\n"), versionString, VERSION);
+  #ifdef WLED_ENABLE_CRASH_REPORT
+  initCrashReport();
+  #endif
   DEBUG_PRINTLN();
 #ifdef ARDUINO_ARCH_ESP32
   DEBUG_PRINTF_P(PSTR("esp-idf %s\n"), ESP.getSdkVersion());
@@ -515,6 +521,9 @@ void WLED::setup()
     errorFlag = ERR_FS_BEGIN;
   }
 
+  #ifdef WLED_ENABLE_CRASH_REPORT
+  loadCrashReport(); // before the bootloop check, which may restart
+  #endif
   handleBootLoop(); // check for bootloop and take action (requires WLED_FS)
   initPresetsFile();
   updateFSInfo();
@@ -563,6 +572,10 @@ void WLED::setup()
 
   DEBUG_PRINTLN(F("Initializing strip"));
   beginStrip();
+  #ifdef WLED_ENABLE_CUSTOM_FX
+  requestCustomFxReload();
+  handleCustomFx(); // before the boot preset, which may use one of these effects
+  #endif
   DEBUG_PRINTF_P(PSTR("heap %u\n"), getFreeHeapSize());
 
   DEBUG_PRINTLN(F("Usermods setup"));
