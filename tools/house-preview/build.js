@@ -23,30 +23,44 @@ const effects = registered.map(([, mode, fn, data]) => {
 	const defaults = Object.fromEntries((meta.split(';')[4] || '').split(',').filter(Boolean).map(p => p.split('=')));
 	return { name, id: +read('wled00/FX.h').match(new RegExp(`#define ${mode}\\s+(\\d+)`))[1], fn, sliders: meta.split(';')[0].split(',').filter(Boolean), sx: +(defaults.sx ?? 128), ix: +(defaults.ix ?? 128) };
 });
+// Effect files, in the order of their slots
+const customDir = path.join(root, 'tools/house-custom-effects');
+const define = name => +read('wled00/FX.h').match(new RegExp(`#define ${name}\\s+(\\d+)`))[1];
+const high = define('CUSTOM_FX_HIGH_SLOTS');
+const custom = fs.readdirSync(customDir).map(file => +file.match(/^effect(\d+)\.txt$/)[1]).sort((a, b) => a - b).map(slot => {
+	const text = fs.readFileSync(path.join(customDir, `effect${slot}.txt`), 'utf8');
+	const header = key => text.match(new RegExp(`^${key}:\\s*(.*?)\\s*$`, 'm'))?.[1] || '';
+	const defaults = Object.fromEntries(header('defaults').split(',').filter(Boolean).map(p => p.split('=')));
+	return { text, name: header('name'), id: slot < high ? define('FX_MODE_CUSTOM_FIRST') + slot : define('FX_MODE_CUSTOM_LOW_FIRST') + slot - high,
+		sliders: header('controls').split(',').filter(Boolean), sx: +(defaults.sx ?? 128), ix: +(defaults.ix ?? 128) };
+});
+const all = [...effects, ...custom];
 const shared = between(fx, 'enum class HouseMotion', 'static const char _data_FX_HOUSE_AURORA');
 const wrappers = effects.filter(e => !shared.includes(`${e.fn}()`)).map(e => between(fx, `static void ${e.fn}()`, '\n}', 2));
 const firmware = [
-	between(math, 'int16_t sin16_t(', '\n}', 2), between(math, 'uint8_t sin8_t(', '\n}', 2),
+	'#define M_TWOPI 6.283185307179586476925286766559',
+	between(math, 'int16_t sin16_t(', '\n}', 2), between(math, 'uint8_t sin8_t(', '\n}', 2), between(math, 'float sin_approx(', '\n}', 2),
 	between(read('wled00/colors.cpp'), 'uint32_t WLED_O2_ATTR IRAM_ATTR color_blend(', '\n}', 2), shared, ...wrappers
 ].join('\n');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'house-preview-'));
 try {
 	const cpp = path.join(temp, 'preview.cpp'), wasm = path.join(temp, 'preview.wasm');
 	fs.writeFileSync(cpp, fs.readFileSync(path.join(__dirname, 'preview.cpp'), 'utf8')
-		.replace('// @FIRMWARE@', () => firmware).replace('/* @EFFECTS@ */', effects.map(e => e.fn).join(', ')));
+		.replace('// @FIRMWARE@', () => firmware).replace('/* @EFFECTS@ */', effects.map(e => e.fn).join(', '))
+		.replace('/* @CUSTOM@ */', () => custom.map(e => JSON.stringify(e.text)).join(',\n')));
 	const [zig, ...args] = (process.env.ZIG || 'zig').split(' ');
-	execFileSync(zig, [...args, 'c++', '-target', 'wasm32-freestanding', '-std=c++17', '-Os', '-nostdlib', '-fno-exceptions', '-Wl,--no-entry',
+	execFileSync(zig, [...args, 'c++', '-target', 'wasm32-wasi', '-std=c++17', '-Os', '-mexec-model=reactor', '-fno-exceptions', '-Wl,--no-entry',
 		'-I', path.join(root, 'wled00'), cpp, '-o', wasm], { stdio: 'inherit' });
 	const fill = file => fs.readFileSync(path.join(__dirname, file), 'utf8')
 		.replace('/*SCENE*/', () => fs.readFileSync(path.join(__dirname, 'scene.js'), 'utf8'))
-		.replace('/*EFFECTS*/[]', () => JSON.stringify(effects.map(({ fn, ...e }) => e)))
+		.replace('/*EFFECTS*/[]', () => JSON.stringify(all.map(({ fn, text, ...e }) => e)))
 		.replace('/*VERSION*/0', () => read('wled00/wled.h').match(/#define VERSION (\d+)/)[1])
 		.replace('/*FLASH*/0', () => shared.match(/NY_FLASH_MS\s*= (\d+)/)[1])
 		.replace('/*WASM*/', () => fs.readFileSync(wasm).toString('base64'));
 	for (const [from, to] of [['template.html', 'preview.html'], ['card.js', '../home-assistant/house-lights-card.js']]) {
 		const text = fill(from);
 		fs.writeFileSync(path.join(__dirname, to), text);
-		console.log(`${to}: ${effects.length} effects, ${text.length} bytes`);
+		console.log(`${to}: ${all.length} effects, ${text.length} bytes`);
 	}
 } finally {
 	fs.rmSync(temp, { recursive: true, force: true });

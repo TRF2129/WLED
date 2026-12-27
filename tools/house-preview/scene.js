@@ -4,6 +4,7 @@ let memory;
 const loadEffects = async () => {
 	const bytes = Uint8Array.from(atob('/*WASM*/'), c => c.charCodeAt(0));
 	const { instance } = await WebAssembly.instantiate(bytes);
+	instance.exports._initialize();
 	memory = instance.exports.memory;
 	return instance.exports;
 };

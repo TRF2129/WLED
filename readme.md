@@ -102,7 +102,8 @@ Capabilities reported to Home Assistant depend on the selected mode; if its
 controls do not reflect a new mode, refresh or reload the integration.
 
 **Live house card.** [house-lights-card.js](tools/home-assistant/house-lights-card.js)
-draws the house with the current effects. Both controllers need revision 13 with NTP on.
+draws the house with the current effects, including the [effect files](docs/custom-effects.md#house-effects) of this
+repository. Both controllers need the same revision as the card, with NTP on.
 
 1. Copy the card to `config/www/` and add `/local/house-lights-card.js` as a
    JavaScript module under **Settings → Dashboards → Resources**.
@@ -128,7 +129,9 @@ controllers:
 The card is calculated from the controllers' settings, which Home Assistant reads
 every 5 seconds. It is not a camera or a measurement of the light output. Effects
 outside the house set show only their main color. `build.js` in
-`tools/house-preview` regenerates the card, so copy it again after changing an effect.
+`tools/house-preview` regenerates the card, so copy it again after changing an effect or an effect file. An effect that
+you edit only on the controller keeps its old look in the card. Browsers keep the old card for a long time: after copying
+a new one, change the resource address, for example to `/local/house-lights-card.js?v=18`.
 
 [House scene commands](tools/paired-floods/house-scenes.json) contains 18
 suggested looks, including a steady warm-white Welcome Home and seasonal and

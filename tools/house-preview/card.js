@@ -35,13 +35,14 @@ function controllerColors(wasm, state, now) {
 	}
 	return out;
 }
-function describe(state) {
+function describe(state, light) {
 	if (!state) return 'Sensor not found';
 	if (['unavailable', 'unknown'].includes(state.state)) return 'Offline';
 	if (state.state !== 'on') return 'Off';
 	const a = state.attributes, s = (a.seg || []).find(x => x.id === (a.mainseg ?? 0)) || a.seg?.[0];
 	if (!s) return 'On';
-	const e = FX.find(x => x.id === s.fx), name = e ? e.name.replace('House ', '') : s.fx === 0 ? 'Solid color' : 'Other effect, main color shown';
+	const e = FX.find(x => x.id === s.fx), other = light?.attributes.effect; // the WLED integration knows the names of effects that were added later
+	const name = e ? e.name.replace('House ', '') : s.fx === 0 ? 'Solid color' : `${other || 'Other effect'}, main color shown`;
 	return e?.name === 'House Snow Melt' ? `${name}, 100%` : `${name}, ${Math.round(a.bri / 2.55)}%`;
 }
 
@@ -86,10 +87,10 @@ class HouseLightsCard extends HTMLElement {
 		const notes = new Set();
 		this.config.controllers.forEach((c, i) => {
 			const state = hass.states[c.sensor];
-			this.buttons[i].lastChild.textContent = describe(state);
+			this.buttons[i].lastChild.textContent = describe(state, c.light && hass.states[c.light]);
 			if (state && state.state === 'on') {
 				const house = state.attributes.house;
-				if (!house) notes.add('Update the controller firmware to paired.13 or newer to match the timing of the lights.');
+				if (!house) notes.add('Update the controller firmware to the version of this card to match the timing of the lights.');
 				else if (house.v !== VERSION) notes.add('The card and the controller firmware are different versions, so effects may look different.');
 				else if (!house.sync) notes.add('A controller has no valid time. Turn on NTP in its Time settings.');
 			}

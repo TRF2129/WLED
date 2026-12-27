@@ -3,6 +3,7 @@
 // wled00/ and compiles this to WebAssembly, so the preview cannot drift from the firmware.
 #include <stdint.h>
 #include "paired_rgbw.h"
+#include "custom_fx.h"
 
 #define RGBW32(r,g,b,w) ((uint32_t(uint8_t(w)) << 24) | (uint32_t(uint8_t(r)) << 16) | (uint32_t(uint8_t(g)) << 8) | uint8_t(b))
 #define WLED_O2_ATTR
@@ -34,6 +35,28 @@ static uint32_t toLocalSeconds(uint32_t seconds) { return seconds; } // the page
 // @FIRMWARE@
 
 static void (*const effects[])() = { /* @EFFECTS@ */ };
+constexpr unsigned BUILT_IN = sizeof(effects) / sizeof(effects[0]);
+
+// Effect files, run by the interpreter of the firmware. They follow the built-in effects in the list.
+static const char *const customSources[] = { /* @CUSTOM@ */ };
+constexpr unsigned CUSTOM = sizeof(customSources) / sizeof(customSources[0]);
+static CustomFx::Program programs[CUSTOM];
+static bool compiled[CUSTOM];
+
+static void renderCustom(unsigned index) {
+  if (!compiled[index]) compiled[index] = !CustomFx::compile(customSources[index], strlen(customSources[index]), programs[index]).message;
+  if (!compiled[index]) { for (unsigned i = 0; i < SEGLEN; i++) SEGMENT.setPixelColor(i, 0); return; }
+  CustomFx::Frame frame = {};
+  frame.now = strip.now;
+  for (float &input : frame.inputs) input = 0.5f; // sliders that the page does not show
+  frame.inputs[CustomFx::Time]      = (frame.now % 3600000) / 1000.0f;
+  frame.inputs[CustomFx::Count]     = SEGLEN;
+  frame.inputs[CustomFx::Speed]     = SEGMENT.speed / 255.0f;
+  frame.inputs[CustomFx::Intensity] = SEGMENT.intensity / 255.0f;
+  frame.palette = [](uint8_t p) -> uint32_t { return RGBW32(p, p, p, 0); }; // palettes and color slots are not available here
+  frame.color   = [](uint8_t) -> uint32_t { return RGBW32(255, 255, 255, 0); };
+  for (unsigned i = 0; i < SEGLEN; i++) SEGMENT.setPixelColor(i, CustomFx::run(programs[index], frame, i));
+}
 
 // clock: local ms since 1970, elapsed: ms since the effect was started
 EXPORT(render) uint32_t *render(unsigned effect, double clock, double elapsed, unsigned lights, unsigned speed, unsigned intensity, unsigned channels) {
@@ -43,7 +66,8 @@ EXPORT(render) uint32_t *render(unsigned effect, double clock, double elapsed, u
   strip.now = uint32_t(uint64_t(elapsed));
   const uint64_t ms = uint64_t(clock);
   toki.time = {uint32_t(ms / 1000), uint16_t(ms % 1000)};
-  effects[effect]();
+  if (effect < BUILT_IN) effects[effect]();
+  else if (effect - BUILT_IN < CUSTOM) renderCustom(effect - BUILT_IN);
   for (unsigned i = 0; i < segment.length; i++) segment.pixels[i] = PairedRgbw::segmentColor(segment.pixels[i], channels, true);
   return segment.pixels;
 }
