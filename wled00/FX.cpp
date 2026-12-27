@@ -11233,7 +11233,7 @@ static const char _data_RESERVED[] PROGMEM = "RSVD";
 // return the actual id used for the effect or 255 if the add failed.
 uint8_t WS2812FX::addEffect(uint8_t id, mode_ptr mode_fn, const char *mode_name) {
   if (id == 255) { // find empty slot
-    for (size_t i=1; i<_mode.size() && i<FX_MODE_CUSTOM_FIRST; i++) if (_modeData[i] == _data_RESERVED) { id = i; break; } // slots for effect files stay free
+    for (size_t i=1; i<_mode.size(); i++) if (_modeData[i] == _data_RESERVED && customFxSlot(i) == CUSTOM_FX_SLOTS) { id = i; break; } // slots for effect files stay free
   }
   if (id < _mode.size()) {
     if (_modeData[id] != _data_RESERVED) return 255; // do not overwrite an already added effect
@@ -11253,7 +11253,7 @@ uint8_t WS2812FX::addEffect(uint8_t id, mode_ptr mode_fn, const char *mode_name)
 }
 
 void WS2812FX::setCustomEffect(uint8_t id, mode_ptr mode_fn, const char *mode_name) {
-  if (id < FX_MODE_CUSTOM_FIRST || id >= FX_MODE_CUSTOM_FIRST + CUSTOM_FX_SLOTS || id >= _mode.size()) return;
+  if (customFxSlot(id) == CUSTOM_FX_SLOTS || id >= _mode.size()) return;
   _mode[id]     = mode_fn ? mode_fn : &mode_static;
   _modeData[id] = mode_name ? mode_name : _data_RESERVED;
 }

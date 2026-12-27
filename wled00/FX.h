@@ -395,9 +395,17 @@ extern byte realtimeMode;           // used in getMappedPixelIndex()
 #define FX_MODE_HOUSE_NEWYEAR          236
 #define FX_MODE_HOUSE_NEWYEAR_PREVIEW  237
 #define FX_MODE_CUSTOM_FIRST           238  // effects loaded from files, see custom_fx.cpp
-#define CUSTOM_FX_SLOTS                16   // the last effect ID must stay below 255
+#define CUSTOM_FX_HIGH_SLOTS           16   // slots 0-15 use the IDs 238-253, the last ID must stay below 255
+#define FX_MODE_CUSTOM_LOW_FIRST       171  // slots 16-63 use the IDs 171-218 of removed 2D and particle effects
+#define CUSTOM_FX_SLOTS                64
+constexpr unsigned customFxId(unsigned slot) { return slot < CUSTOM_FX_HIGH_SLOTS ? FX_MODE_CUSTOM_FIRST + slot : FX_MODE_CUSTOM_LOW_FIRST + slot - CUSTOM_FX_HIGH_SLOTS; }
+// Slot of an effect ID, or CUSTOM_FX_SLOTS if the ID does not belong to an effect file
+constexpr unsigned customFxSlot(unsigned id) {
+  return id >= FX_MODE_CUSTOM_FIRST && id < FX_MODE_CUSTOM_FIRST + CUSTOM_FX_HIGH_SLOTS ? id - FX_MODE_CUSTOM_FIRST :
+         id >= FX_MODE_CUSTOM_LOW_FIRST && id < FX_MODE_CUSTOM_LOW_FIRST + CUSTOM_FX_SLOTS - CUSTOM_FX_HIGH_SLOTS ? id - FX_MODE_CUSTOM_LOW_FIRST + CUSTOM_FX_HIGH_SLOTS : CUSTOM_FX_SLOTS;
+}
 // AI: end
-#define MODE_COUNT                     (FX_MODE_CUSTOM_FIRST + CUSTOM_FX_SLOTS)
+#define MODE_COUNT                     (FX_MODE_CUSTOM_FIRST + CUSTOM_FX_HIGH_SLOTS)
 
 
 #define TRANSITION_FADE            0x00  // universal

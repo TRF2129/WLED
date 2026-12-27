@@ -1,11 +1,12 @@
 # Custom effects
 
 Effects can be added to a running controller as small text files, without building or flashing firmware.
-Open **Effects** below the color picker, or `http://<controller>/customfx.htm`. Pick one of the 16 slots, write or open
+Open **Effects** below the color picker, or `http://<controller>/customfx.htm`. Pick one of the 64 slots, write or open
 an effect, and press **Save & run**. A program with an error is refused with its line number and never replaces a working effect.
 
-Slot 1 to 16 are the files `/effect0.txt` to `/effect15.txt` and the permanent effect IDs `238` to `253`, so presets and
-Home Assistant keep working after an effect was edited. The integration has to be reloaded to show a new name.
+Slot 1 to 16 are the files `/effect0.txt` to `/effect15.txt` and the permanent effect IDs `238` to `253`. Slot 17 to 64
+are `/effect16.txt` to `/effect63.txt` and the IDs `171` to `218`, which belonged to removed 2D and particle effects. The IDs
+never change, so presets and Home Assistant keep working after an effect was edited. The integration has to be reloaded to show a new name.
 Synchronized controllers receive the effect ID only: save the same file in the same slot of each of them.
 
 The feature is available in builds with `-D WLED_ENABLE_CUSTOM_FX`, which `esp32dev` sets.
@@ -28,11 +29,12 @@ The web page contains more examples and the list of all functions.
 
 - Prefer `cycle(seconds)` to `t` for motion. It is exact for weeks, while `t` restarts every hour.
 - Colors and levels range from 0 to 1, and values outside of this range are limited.
+- An effect is loaded when it starts and unloaded 5 seconds after it stopped, so unused effects need little memory.
 - Limits: 4096 bytes, 320 instructions, 64 different numbers and 16 variables.
 
 ## House effects
 
-[tools/house-custom-effects](../tools/house-custom-effects) contains one effect for each slot, made for two lights per
+[tools/house-custom-effects](../tools/house-custom-effects) contains effects for the first 24 slots, made for two lights per
 controller. Use Channels: Color only.
 
 | Slot | ID | Effect | Second slider |
@@ -53,12 +55,20 @@ controller. Use Channels: Color only.
 | 14 | 251 | House Lighthouse: a warm beam sweeps over a dark sea | Beam width |
 | 15 | 252 | House Blizzard: calm ice blue with random white gusts | Gusts: how often |
 | 16 | 253 | House Mood: a new color pair every 20 to 90 seconds | Color distance |
+| 17 | 171 | House Pacifica: slow blue-green ocean swell with foam | Foam |
+| 18 | 172 | House Christmas Lights: red, green, gold and blue twinkle softly | Twinkle |
+| 19 | 173 | House Multi Comet: comets of three colors overlap | Tail |
+| 20 | 174 | House Calm Lake: slow ripples of blue and teal | Ripples |
+| 21 | 175 | House Cloudbreak: gold sunlight breaks through gray-blue clouds | Sun: how often |
+| 22 | 176 | House Jukebox: warm neon colors roll with a bouncing glow | Bounce |
+| 23 | 177 | House Volcano: smoldering red that erupts at random | Eruptions: how often |
+| 24 | 178 | House Rainbow Tide: a rainbow flows and reverses at random | Spread |
 
 Upload all of them to a controller. This replaces the effects in its slots.
-Slots 9 to 16 need revision 15:
+Slots 9 and up need revision 16:
 
 ```sh
-for s in $(seq 0 15); do
+for s in $(seq 0 23); do
   curl -H 'Content-Type: application/octet-stream' --data-binary @tools/house-custom-effects/effect$s.txt "http://CONTROLLER_IP/customfx?slot=$s"
 done
 ```

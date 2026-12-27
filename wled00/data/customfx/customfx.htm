@@ -88,9 +88,12 @@ rgb(flash * (side == 0), 0, flash * (side == 1))
 			}
 			const box = gId('slots');
 			box.textContent = '';
+			const empty = slots.find(s => !s.used); // offer only one of the empty slots
 			slots.forEach(s => {
+				if (!s.used && s !== empty && s.slot != cur) return;
 				const b = cE('button');
 				b.type = 'button';
+				b.dataset.slot = s.slot;
 				b.textContent = (s.slot + 1) + ': ' + (s.error ? 'Error' : s.used ? s.name || 'Loading...' : 'Empty');
 				b.className = (s.slot == cur ? 'on ' : '') + (s.error ? 'bad' : '');
 				b.onclick = () => { if (discard()) openSlot(s.slot).catch(e => msg(e.message, true)); };
@@ -107,7 +110,7 @@ rgb(flash * (side == 0), 0, flash * (side == 1))
 			setText(t);
 			saved = t;
 			msg(s.error ? 'Line ' + s.line + ': ' + s.error : '', true);
-			[...gId('slots').children].forEach((b, i) => b.classList.toggle('on', i == n));
+			[...gId('slots').children].forEach(b => b.classList.toggle('on', b.dataset.slot == n));
 		}
 		async function save(run) {
 			try {
