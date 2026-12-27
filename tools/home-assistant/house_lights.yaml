@@ -3,7 +3,7 @@
 rest:
   - resource: http://10.0.0.96/json/state
     scan_interval: 5
-    timeout: 4
+    timeout: 10
     sensor:
       - name: House lights 1
         unique_id: house_lights_1
@@ -11,7 +11,7 @@ rest:
         json_attributes: [bri, mainseg, seg, house]
   - resource: http://10.0.0.110/json/state
     scan_interval: 5
-    timeout: 4
+    timeout: 10
     sensor:
       - name: House lights 2
         unique_id: house_lights_2
