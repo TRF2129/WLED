@@ -164,10 +164,10 @@ curl -X POST -H 'Content-Type: application/json' \
   http://CONTROLLER_IP/json/state
 ```
 
-Current build: **17.0.0-devV5-paired.16**, numeric build ID **2612273**.
+Current build: **17.0.0-devV5-paired.17**, numeric build ID **2612274**.
 After flashing, verify this version in **Info** or `/json/info` and refresh the
 browser. Uploading the firmware preserves the controller's saved configuration.
-Revision 16 has 64 slots for effect files and only keeps the effects in use in memory. Revision 14 adds [effects that are loaded from text files](docs/custom-effects.md) without flashing, and a crash
+Revision 17 has 64 slots for effect files and only keeps the effects in use in memory. Revision 14 adds [effects that are loaded from text files](docs/custom-effects.md) without flashing, and a crash
 report: after a crash, Info and `crash` in `/json/info` show the task, reason and addresses. Keep `firmware.elf` of each
 build and decode them with `xtensa-esp32-elf-addr2line -pfiaC -e firmware.elf <addresses>`.
 Revision 13 reports the effect clock for the live house card and fixes New Year colors
@@ -249,7 +249,7 @@ npm run build
 pio run -e esp32dev
 ```
 
-The OTA binary is `build_output/release/WLED_17.0.0-devV5-paired.16_ESP32.bin`.
+The OTA binary is `build_output/release/WLED_17.0.0-devV5-paired.17_ESP32.bin`.
 `npm test` also runs the production output-driver code on the host, using an
 in-memory transport and address/undefined-behavior sanitizers when `g++` is
 available. It checks channel mapping, RGB-only chases, temperature, readback,

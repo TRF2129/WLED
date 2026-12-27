@@ -22,6 +22,8 @@ struct CustomFxSlot {
   uint32_t lastDrawn, lastAttempt;
   std::atomic<bool> pending;    // the file has to be read again
   bool used;                    // the file exists
+  bool wanted;                  // drawn without its program, main loop only
+  bool failed;                  // the last attempt to load the program for drawing
   char metadata[METADATA_SIZE]; // the last byte is never written, other tasks may read this at any time
 };
 static_assert(MODE_COUNT <= 255 && customFxId(CUSTOM_FX_SLOTS - 1) < FX_MODE_SLOW_TRANSITION, "Custom effects overlap with other effect IDs");
@@ -65,14 +67,12 @@ static void mode_custom() {
   const CustomFx::Program *program = nullptr;
   if (index < CUSTOM_FX_SLOTS) {
     CustomFxSlot &slot = slots[index];
-    const uint32_t now = millis();
-    if (!slot.program && slot.used && now - slot.lastAttempt >= RETRY_MS) {
-      CustomFx::Error error = {nullptr, 0}; // a temporary problem, the file was valid when it was saved
-      slot.program = compileCustomFx(index, error);
-      slot.lastAttempt = now;
-    }
-    slot.lastDrawn = now;
+    slot.lastDrawn = millis();
     program = slot.program;
+    if (!program) {
+      slot.wanted = true; // handleCustomFx() loads it, there is little stack left while effects are drawn
+      if (!slot.failed) return; // keep the pixels until the next frame
+    }
   }
   if (!program) {
     SEGMENT.fill(SEGCOLOR(0));
@@ -101,6 +101,7 @@ static void loadCustomFx(unsigned index) {
   d_free(slot.program);
   slot.program = nullptr;
   slot.error = {nullptr, 0};
+  slot.failed = false;
 
   char path[16];
   customFxPath(path, index);
@@ -126,6 +127,17 @@ void handleCustomFx() {
       d_free(slot.program);
       slot.program = nullptr;
     }
+  }
+  for (unsigned i = 0; i < CUSTOM_FX_SLOTS; i++) {
+    CustomFxSlot &slot = slots[i];
+    if (!slot.wanted) continue;
+    slot.wanted = false; // set again by the next frame if loading fails
+    if (slot.program || !slot.used || slot.error.message || now - slot.lastAttempt < RETRY_MS) continue;
+    CustomFx::Error error = {nullptr, 0}; // not shown: the file is valid, so the problem is temporary
+    slot.program = compileCustomFx(i, error);
+    slot.failed = !slot.program;
+    slot.lastAttempt = now;
+    strip.trigger();
   }
   if (!anyPending.exchange(false)) return; // reset before the slots are checked, a file may be saved meanwhile
   for (unsigned i = 0; i < CUSTOM_FX_SLOTS; i++) if (slots[i].pending) {

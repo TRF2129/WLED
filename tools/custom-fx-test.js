@@ -33,4 +33,33 @@ test('custom effects compile, render and reject bad input safely', { timeout: 12
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('the loader keeps only the custom effects in use in memory and survives errors', { timeout: 120000 }, t => {
+  const compiler = process.env.CXX || 'g++';
+  if (spawnSync(compiler, ['--version']).status !== 0) return t.skip('A host C++ compiler is required');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wled-custom-fx-loader-'));
+  try {
+    const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+    const ids = read('wled00/FX.h').match(/#define FX_MODE_CUSTOM_FIRST[\s\S]*?#define MODE_COUNT.*/);
+    const slow = read('wled00/FX.h').match(/#define FX_MODE_SLOW_TRANSITION.*/);
+    assert.ok(ids && slow, 'The slot definitions were not found');
+    fs.writeFileSync(path.join(directory, 'ids.h'), `#pragma once\n${slow[0]}\n${ids[0]}\n`);
+    fs.writeFileSync(path.join(directory, 'wled.h'), '');
+    fs.writeFileSync(path.join(directory, 'html_customfx.h'), 'static const uint8_t PAGE_customfx[] = {0}; static const size_t PAGE_customfx_length = 1;');
+    fs.copyFileSync(path.join(root, 'wled00/custom_fx.cpp'), path.join(directory, 'custom_fx_production.cpp'));
+    const source = path.join(directory, 'test.cpp'), binary = path.join(directory, 'test');
+    fs.copyFileSync(path.join(root, 'tools/custom-fx-loader-harness.cpp'), source);
+    const build = spawnSync(compiler, ['-std=c++17', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
+      '-fno-sanitize-recover=all', `-I${directory}`, `-I${path.join(root, 'wled00')}`, source, '-o', binary], { encoding: 'utf8' });
+    assert.equal(build.status, 0, build.stderr);
+    const run = spawnSync(binary, { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const list = JSON.parse(run.stdout);
+    assert.equal(list.length, 64);
+    assert.ok(list.every((s, i) => s.slot === i && s.used && !s.pending && s.name === 'Test' && s.error === ''));
+    assert.deepEqual([list[0].id, list[15].id, list[16].id, list[63].id], [238, 253, 171, 218]);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 // AI: end

@@ -34,7 +34,7 @@ The web page contains more examples and the list of all functions.
 
 ## House effects
 
-[tools/house-custom-effects](../tools/house-custom-effects) contains effects for the first 24 slots, made for two lights per
+[tools/house-custom-effects](../tools/house-custom-effects) contains effects for the first 32 slots, made for two lights per
 controller. Use Channels: Color only.
 
 | Slot | ID | Effect | Second slider |
@@ -63,12 +63,20 @@ controller. Use Channels: Color only.
 | 22 | 176 | House Jukebox: warm neon colors roll with a bouncing glow | Bounce |
 | 23 | 177 | House Volcano: smoldering red that erupts at random | Eruptions: how often |
 | 24 | 178 | House Rainbow Tide: a rainbow flows and reverses at random | Spread |
+| 25 | 179 | House Patriot: red, white and blue march like a flag | Wave |
+| 26 | 180 | House Birthday: candy colors with pops of confetti | Confetti |
+| 27 | 181 | House Pumpkin: candle flicker, sometimes nearly blown out | Flicker |
+| 28 | 182 | House Hanukkah: deep blue and candle white trade places | Glow |
+| 29 | 183 | House Easter: pink, yellow, mint and lilac | Pastel |
+| 30 | 184 | House Mardi Gras: purple, green and gold with glints | Beads |
+| 31 | 185 | House Heat Lightning: violet dusk with faint far lightning | Lightning: how often |
+| 32 | 186 | House Kaleidoscope: mirrored colors that fold over at random | Complexity |
 
 Upload all of them to a controller. This replaces the effects in its slots.
 Slots 9 and up need revision 16:
 
 ```sh
-for s in $(seq 0 23); do
+for s in $(seq 0 31); do
   curl -H 'Content-Type: application/octet-stream' --data-binary @tools/house-custom-effects/effect$s.txt "http://CONTROLLER_IP/customfx?slot=$s"
 done
 ```
