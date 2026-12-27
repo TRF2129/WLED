@@ -1,10 +1,10 @@
 # Custom effects
 
 Effects can be added to a running controller as small text files, without building or flashing firmware.
-Open **Effects** below the color picker, or `http://<controller>/customfx.htm`. Pick one of the 8 slots, write or open
+Open **Effects** below the color picker, or `http://<controller>/customfx.htm`. Pick one of the 16 slots, write or open
 an effect, and press **Save & run**. A program with an error is refused with its line number and never replaces a working effect.
 
-Slot 1 to 8 are the files `/effect0.txt` to `/effect7.txt` and the permanent effect IDs `238` to `245`, so presets and
+Slot 1 to 16 are the files `/effect0.txt` to `/effect15.txt` and the permanent effect IDs `238` to `253`, so presets and
 Home Assistant keep working after an effect was edited. The integration has to be reloaded to show a new name.
 Synchronized controllers receive the effect ID only: save the same file in the same slot of each of them.
 
@@ -45,11 +45,20 @@ controller. Use Channels: Color only.
 | 6 | 243 | House Lava: slow red and orange blobs | Heat |
 | 7 | 244 | House Fireflies: random glows over a dark garden | Fireflies: how many |
 | 8 | 245 | House Haunted: purple with drifting green ghosts | Ghosts: how often |
+| 9 | 246 | House Party: new colors and one of four moves every 8 beats | Contrast |
+| 10 | 247 | House Color Relay: one light hands its color to the next | Glow |
+| 11 | 248 | House Plasma: flowing colors that hardly ever repeat | Color range |
+| 12 | 249 | House Disco: bounces in turns at 60 to 120 beats per minute | Bounce |
+| 13 | 250 | House Duel: red and blue fight over the house | Drama |
+| 14 | 251 | House Lighthouse: a warm beam sweeps over a dark sea | Beam width |
+| 15 | 252 | House Blizzard: calm ice blue with random white gusts | Gusts: how often |
+| 16 | 253 | House Mood: a new color pair every 20 to 90 seconds | Color distance |
 
-Upload all of them to a controller. This replaces the effects in its slots:
+Upload all of them to a controller. This replaces the effects in its slots.
+Slots 9 to 16 need revision 15:
 
 ```sh
-for s in 0 1 2 3 4 5 6 7; do
+for s in $(seq 0 15); do
   curl -H 'Content-Type: application/octet-stream' --data-binary @tools/house-custom-effects/effect$s.txt "http://CONTROLLER_IP/customfx?slot=$s"
 done
 ```

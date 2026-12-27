@@ -17,7 +17,7 @@ test('custom effects compile, render and reject bad input safely', { timeout: 12
   const examples = [...page.matchAll(/^\t\t\t"[^"]+": `([^`]+)`/gm)].map(match => match[1]);
   assert.ok(examples.length >= 4, 'The examples of the web page were not found');
   const house = path.join(root, 'tools/house-custom-effects');
-  for (let slot = 0; slot < 8; slot++) examples.push(fs.readFileSync(path.join(house, `effect${slot}.txt`), 'utf8'));
+  for (let slot = 0; slot < 16; slot++) examples.push(fs.readFileSync(path.join(house, `effect${slot}.txt`), 'utf8'));
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wled-custom-fx-'));
   try {
     const source = path.join(directory, 'test.cpp');

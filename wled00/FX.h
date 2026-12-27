@@ -395,7 +395,7 @@ extern byte realtimeMode;           // used in getMappedPixelIndex()
 #define FX_MODE_HOUSE_NEWYEAR          236
 #define FX_MODE_HOUSE_NEWYEAR_PREVIEW  237
 #define FX_MODE_CUSTOM_FIRST           238  // effects loaded from files, see custom_fx.cpp
-#define CUSTOM_FX_SLOTS                8
+#define CUSTOM_FX_SLOTS                16   // the last effect ID must stay below 255
 // AI: end
 #define MODE_COUNT                     (FX_MODE_CUSTOM_FIRST + CUSTOM_FX_SLOTS)
 
