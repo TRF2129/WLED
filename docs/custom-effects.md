@@ -30,6 +30,30 @@ The web page contains more examples and the list of all functions.
 - Colors and levels range from 0 to 1, and values outside of this range are limited.
 - Limits: 4096 bytes, 320 instructions, 64 different numbers and 16 variables.
 
+## House effects
+
+[tools/house-custom-effects](../tools/house-custom-effects) contains one effect for each slot, made for two lights per
+controller. Use Channels: Color only.
+
+| Slot | ID | Effect | Second slider |
+|---|---|---|---|
+| 1 | 238 | House Fireworks: gold launches and colored bursts in turns | Sparkle |
+| 2 | 239 | House Candy Cane: red and white trade places | Softness |
+| 3 | 240 | House Comet: a streak with a tail crosses a night sky | Tail |
+| 4 | 241 | House Thunderstorm: dark clouds, occasional lightning | Lightning: how often |
+| 5 | 242 | House Sunset: gold to rose to violet and back | Spread |
+| 6 | 243 | House Lava: slow red and orange blobs | Heat |
+| 7 | 244 | House Fireflies: random glows over a dark garden | Fireflies: how many |
+| 8 | 245 | House Haunted: purple with drifting green ghosts | Ghosts: how often |
+
+Upload all of them to a controller. This replaces the effects in its slots:
+
+```sh
+for s in 0 1 2 3 4 5 6 7; do
+  curl -H 'Content-Type: application/octet-stream' --data-binary @tools/house-custom-effects/effect$s.txt "http://CONTROLLER_IP/customfx?slot=$s"
+done
+```
+
 ## Automation
 
 ```sh
