@@ -42,6 +42,7 @@ namespace CustomFx {
     char controls[MAX_CONTROLS];
     char defaults[MAX_DEFAULTS];
     bool usesPalette, usesColors;
+    bool skipNightly; // 'nightly: no', never chosen by the random nightly effect
     uint16_t length;
     uint8_t constantCount;
     Instruction code[MAX_CODE];
@@ -391,7 +392,13 @@ namespace CustomFx {
           if      (!strcmp(name, "name"))     header(_program.name, " -+.!&()'");
           else if (!strcmp(name, "controls")) header(_program.controls, " -+.!,");
           else if (!strcmp(name, "defaults")) header(_program.defaults, "=,");
-          else fail("Unknown setting, use name, controls or defaults");
+          else if (!strcmp(name, "nightly")) {
+            char value[8] = {};
+            header(value, "");
+            _program.skipNightly = !strcmp(value, "no");
+            if (!_program.skipNightly && strcmp(value, "yes")) fail("Use yes or no");
+          }
+          else fail("Unknown setting, use name, controls, defaults or nightly");
         } else if (accept('(')) {
           const Function *output = nullptr;
           for (const Function &function : OUTPUTS) if (!strcmp(name, function.name)) output = &function;

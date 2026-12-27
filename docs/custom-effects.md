@@ -81,6 +81,22 @@ for s in $(seq 0 31); do
 done
 ```
 
+## Random nightly effect
+
+The **Nightly** button below the color picker shows tonight's random effect at once and a different one every night. It
+uses all effect files except those with the line `nightly: no`, and eight of the built-in house effects. Holiday effects
+are left out. Every effect is shown once before the list is shuffled again.
+
+- The effect changes at noon, and after a restart as soon as the clock is known. The clock has to be set.
+- Lights are not switched on or off. An effect or preset selected by hand stays until the next noon.
+- Synchronized controllers always show the same effect: the one where the button was pressed chooses it and repeats its
+  complete state about once a minute, the others follow. The button can be switched off on any of them.
+- This needs Sync sending for direct changes and the same send and receive group on every controller, and the same effect files.
+
+```sh
+curl -H 'Content-Type: application/json' -d '{"house":{"nightly":true}}' http://CONTROLLER_IP/json/state
+```
+
 ## Automation
 
 ```sh

@@ -7,7 +7,7 @@
  */
 
 // version code in format yymmddb (b = daily build)
-#define VERSION 2612274
+#define VERSION 2612275
 
 //uncomment this if you have a "my_config.h" file you'd like to use
 //#define WLED_USE_MY_CONFIG
@@ -756,6 +756,7 @@ WLED_GLOBAL DNSServer dnsServer;
 #define NTP_NEVER 999000000L
 WLED_GLOBAL bool ntpConnected _INIT(false);
 WLED_GLOBAL time_t localTime _INIT(0);
+WLED_GLOBAL byte nightlyEffect _INIT(0);              // random house effect every night: 0 off, 1 choose it, 2 follow the controller that does, see custom_fx.cpp
 WLED_GLOBAL unsigned long ntpLastSyncTime _INIT(NTP_NEVER);
 // ntpPacketSentTime/ntpServerIP are private to ntp.cpp - see there.
 WLED_GLOBAL uint16_t ntpLocalPort _INIT(2390);

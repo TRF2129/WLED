@@ -267,6 +267,7 @@ void WLED::loop()
   }
   #ifdef WLED_ENABLE_CUSTOM_FX
   handleCustomFx();
+  handleNightlyEffect();
   #endif
   yield();
   if (configNeedsWrite) serializeConfigToFS();

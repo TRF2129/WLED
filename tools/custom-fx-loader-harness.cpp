@@ -10,7 +10,9 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <ctime>
 #include "ids.h"
+#include "paired_rgbw.h"
 
 #define WLED_ENABLE_CUSTOM_FX
 #define F(text) text
@@ -53,7 +55,12 @@ static struct { uint8_t mode = 0, speed = 128, intensity = 128, custom1 = 0, cus
   void setPixelColor(unsigned i, uint32_t c) { pixels[i] = c; } } SEGMENT;
 #define SEGCOLOR(slot) ((void)(slot), 0x123456U)
 #define SEGLEN 2U
-static struct { uint32_t now = 0; mode_ptr modes[256] = {}; const char *names[256] = {};
+struct Segment { uint8_t mode = 0, outputMode = 1; bool active = true, selected = true;
+  bool isActive() { return active; } bool isSelected() { return selected; } bool hasOutputModes() { return true; }
+  void setMode(uint8_t id, bool) { mode = id; } };
+static struct { Segment segments[3];
+  unsigned getSegmentsNum() { return 3; } unsigned getMainSegmentId() { return 0; } Segment &getSegment(unsigned i) { return segments[i]; }
+  uint32_t now = 0; mode_ptr modes[256] = {}; const char *names[256] = {};
   void trigger() {}
   void setCustomEffect(uint8_t id, mode_ptr fn, const char *name) { CHECK(customFxSlot(id) < CUSTOM_FX_SLOTS); modes[id] = fn; names[id] = name; } } strip;
 
@@ -75,6 +82,19 @@ typedef std::function<void(AsyncWebServerRequest*)> Handler;
 typedef std::function<void(AsyncWebServerRequest*, uint8_t*, size_t, size_t, size_t)> BodyHandler;
 static struct { Handler handlers[3]; BodyHandler body;
   void on(const char *path, WebRequestMethod method, Handler h, std::nullptr_t = nullptr, BodyHandler b = nullptr) { if (!strcmp(path, "/customfx")) { handlers[method] = h; if (b) body = b; } } } server;
+enum { TOKI_TS_NONE, CALL_MODE_DIRECT_CHANGE };
+static struct { int source = TOKI_TS_NONE; int getTimeSource() { return source; } } toki;
+static time_t localTime = 0;
+static uint8_t nightlyEffect = 0;
+static unsigned hw_random16(unsigned) { return 0; }
+uint8_t nightlySyncState();
+static std::string sent; // sync states in the order they were sent
+static void repeatNotification() { sent += char('0' + nightlySyncState()); }
+static bool configNeedsWrite = false, stateChanged = false;
+static int realtimeMode = 0, currentPlaylist = -1;
+static void unloadPlaylist() { currentPlaylist = -1; }
+static unsigned updates = 0;
+static void stateUpdated(int) { CHECK(stateChanged); stateChanged = false; updates++; }
 static bool correctPIN = true;
 static unsigned cacheInvalidate = 0;
 static void updateFSInfo() {}
@@ -139,6 +159,51 @@ int main() {
   for (unsigned i = 0; i < CUSTOM_FX_SLOTS; i++) CHECK(strip.modes[customFxId(i)] && !strcmp(strip.names[customFxId(i)], "Test@;;;1;"));
   CHECK(request(HTTP_GET, "", "", &answer) == 200);
   puts(answer.c_str()); // checked by custom-fx-test.js
+  // random nightly effect: 32 slots allowed, the others and the holiday effects never
+  for (unsigned i = 0; i < CUSTOM_FX_SLOTS; i++) CHECK(request(HTTP_POST, std::to_string(i).c_str(), std::string(i % 2 ? "nightly: no\n" : "nightly: yes\n") + solid("1,0,0")) == 200);
+  CHECK(request(HTTP_POST, "0", "nightly: maybe\n" + solid("1,0,0"), &answer) == 400 && answer == "Line 1: Use yes or no");
+  loop();
+  Segment &main = strip.segments[0];
+  strip.segments[1].active = false; strip.segments[2].selected = false;
+  handleNightlyEffect(); CHECK(updates == 0); // off
+  setNightlyEffect(true); CHECK(configNeedsWrite);
+  handleNightlyEffect(); CHECK(updates == 0); // no clock
+  const time_t noon = 20816 * 86400L + 43200;
+  localTime = noon + 100; toki.source = 1; currentPlaylist = 1;
+  handleNightlyEffect(); CHECK(updates == 1 && main.mode && main.outputMode == 0 && currentPlaylist == -1);
+  CHECK(strip.segments[1].mode == 0 && strip.segments[2].mode == 0);
+  const uint8_t tonight = main.mode;
+  main.mode = 1; localTime = noon + 86399; handleNightlyEffect(); CHECK(updates == 1 && main.mode == 1); // a manual choice stays past midnight
+  setNightlyEffect(false); setNightlyEffect(true); handleNightlyEffect(); CHECK(updates == 2 && main.mode == tonight); // same effect tonight
+  const unsigned choices = sizeof(NIGHTLY_FX) + 32;
+  uint32_t first = 20816 / choices + 1;
+  for (unsigned round = 0; round < 50; round++) {
+    bool seen[256] = {};
+    for (unsigned k = 0; k < choices; k++) {
+      localTime = time_t((first + round) * choices + k) * 86400 + 43200;
+      handleNightlyEffect();
+      CHECK(!seen[main.mode]); seen[main.mode] = true; // every effect once
+      const unsigned slot = customFxSlot(main.mode);
+      if (slot < CUSTOM_FX_SLOTS) CHECK(slot % 2 == 0);
+      else CHECK(memchr(NIGHTLY_FX, main.mode, sizeof(NIGHTLY_FX)));
+    }
+  }
+  CHECK(updates == 2 + 50 * choices);
+  // leader and follower
+  CHECK(nightlyEffect == 1 && nightlySyncState() == 1);
+  sent.clear(); for (int k = 0; k < 200; k++) { clockMs += 1000; handleNightlyEffect(); }
+  CHECK(sent == "1111"); // repeats its state
+  receiveNightlySync(0); CHECK(nightlyEffect == 1); // changes on a follower do not switch it off
+  configNeedsWrite = false; receiveNightlySync(1); CHECK(nightlyEffect == 2 && configNeedsWrite);
+  const unsigned before2 = updates; sent.clear();
+  localTime += 86400 * 3; for (int k = 0; k < 200; k++) { clockMs += 1000; handleNightlyEffect(); }
+  CHECK(updates == before2 && sent.empty() && nightlySyncState() == 0); // a follower never chooses or claims to lead
+  configNeedsWrite = false; receiveNightlySync(1); CHECK(!configNeedsWrite); // no flash wear by repeated packets
+  setNightlyEffect(false); CHECK(nightlyEffect == 0 && nightlySyncState() == 2);
+  receiveNightlySync(1); CHECK(nightlyEffect == 0); // the leader did not hear it yet
+  for (int k = 0; k < 20; k++) { clockMs += 1000; handleNightlyEffect(); }
+  CHECK(sent == "222" && nightlySyncState() == 0 && updates == before2);
+  setNightlyEffect(true); receiveNightlySync(2); CHECK(nightlyEffect == 0); // switched off by the other one
   // the clock wraps while an effect runs
   clockMs = UINT32_MAX - 2000; frame(171); loop(); 
   for (int k = 0; k < 400; k++) { loop(); CHECK(frame(171) == 0x00FF0000U); }

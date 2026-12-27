@@ -508,6 +508,11 @@ bool deserializeState(JsonObject root, byte callMode, byte presetId)
 
   UsermodManager::readFromJsonState(root);
 
+  #ifdef WLED_ENABLE_CUSTOM_FX
+  JsonVariant nightly = root[F("house")][F("nightly")];
+  if (nightly.is<bool>()) setNightlyEffect(nightly.as<bool>());
+  #endif
+
   loadLedmap = root[F("ledmap")] | loadLedmap;
 
   byte ps = root[F("psave")];
@@ -697,6 +702,9 @@ void serializeState(JsonObject root, bool forPreset, bool includeBri, bool segme
     house[F("tz")]    = localOffset;
     house[F("sync")]  = toki.getTimeSource() != TOKI_TS_NONE;
     house[F("step")]  = strip.getMainSegment().step; // start of the New Year preview
+    #ifdef WLED_ENABLE_CUSTOM_FX
+    house[F("nightly")] = nightlyEffect != 0;
+    #endif
     // AI: end
   }
 

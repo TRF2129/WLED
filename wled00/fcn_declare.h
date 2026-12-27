@@ -630,6 +630,11 @@ void serializeCrashReport(JsonObject root);
 void requestCustomFxReload(); // safe to call from any task
 void handleCustomFx();
 void initCustomFxServer();
+void setNightlyEffect(bool enabled);
+void handleNightlyEffect();
+uint8_t nightlySyncState();                // PairedSync::Nightly to send
+void receiveNightlySync(uint8_t state);    // main loop only
+void repeatNotification();                 // udp.cpp
 #endif
 
 //ws.cpp

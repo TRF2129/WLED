@@ -679,6 +679,8 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
   CJSON(longitude, if_ntp[F("ln")]);
   CJSON(latitude, if_ntp[F("lt")]);
 
+  CJSON(nightlyEffect, doc[F("house")][F("nightly")]);
+
   JsonObject ol = doc[F("ol")];
   CJSON(overlayCurrent ,ol[F("clock")]); // 0
   CJSON(countdownMode, ol[F("cntdwn")]);
@@ -1220,6 +1222,9 @@ void serializeConfig(JsonObject root) {
   if_ntp[F("ampm")] = useAMPM;
   if_ntp[F("ln")] = longitude;
   if_ntp[F("lt")] = latitude;
+
+  JsonObject house = root.createNestedObject(F("house"));
+  house[F("nightly")] = nightlyEffect;
 
   JsonObject ol = root.createNestedObject("ol");
   ol[F("clock")] = overlayCurrent;

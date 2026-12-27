@@ -48,6 +48,23 @@ namespace PairedSync {
     return perPacket ? (segments + perPacket - 1) / perPacket : 0;
   }
 
+  // State of the random nightly effect, two bytes after the channel modes. Older versions ignore them.
+  enum class Nightly : uint8_t {
+    None,   // the sender does not choose effects, this says nothing about the receiver
+    Leader, // the sender chooses the effect, the receiver follows
+    Off     // the button was switched off
+  };
+  constexpr size_t NIGHTLY_SIZE = 2;
+  inline void writeNightly(uint8_t *data, size_t position, Nightly state) {
+    data[position] = 'N'; data[position + 1] = uint8_t(state);
+  }
+  inline Nightly readNightly(const uint8_t *data, size_t len, const Packet &packet) {
+    if (!packet.valid || !packet.hasTrailer) return Nightly::None;
+    const size_t position = packet.trailer + HEADER_SIZE + data[39];
+    if (len < position + NIGHTLY_SIZE || data[position] != 'N' || data[position + 1] > uint8_t(Nightly::Off)) return Nightly::None;
+    return Nightly(data[position + 1]);
+  }
+
   // A distinct signature lets stock WLED ignore the private channel modes.
   inline void writeHeader(uint8_t *data, size_t trailer, uint8_t mainMode) {
     data[trailer] = 'P'; data[trailer + 1] = 'R'; data[trailer + 2] = 'G'; data[trailer + 3] = 1;

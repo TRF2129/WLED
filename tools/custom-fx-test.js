@@ -42,8 +42,9 @@ test('the loader keeps only the custom effects in use in memory and survives err
     const read = file => fs.readFileSync(path.join(root, file), 'utf8');
     const ids = read('wled00/FX.h').match(/#define FX_MODE_CUSTOM_FIRST[\s\S]*?#define MODE_COUNT.*/);
     const slow = read('wled00/FX.h').match(/#define FX_MODE_SLOW_TRANSITION.*/);
-    assert.ok(ids && slow, 'The slot definitions were not found');
-    fs.writeFileSync(path.join(directory, 'ids.h'), `#pragma once\n${slow[0]}\n${ids[0]}\n`);
+    const house = read('wled00/FX.h').match(/#define FX_MODE_HOUSE_.*/g);
+    assert.ok(ids && slow && house, 'The slot definitions were not found');
+    fs.writeFileSync(path.join(directory, 'ids.h'), `#pragma once\n${slow[0]}\n${house.join('\n')}\n${ids[0]}\n`);
     fs.writeFileSync(path.join(directory, 'wled.h'), '');
     fs.writeFileSync(path.join(directory, 'html_customfx.h'), 'static const uint8_t PAGE_customfx[] = {0}; static const size_t PAGE_customfx_length = 1;');
     fs.copyFileSync(path.join(root, 'wled00/custom_fx.cpp'), path.join(directory, 'custom_fx_production.cpp'));

@@ -1,4 +1,5 @@
 #include <cassert>
+#include <initializer_list>
 #include <cstdint>
 #include "paired_sync.h"
 #include "paired_rgbw.h"
@@ -54,5 +55,21 @@ int main() {
     assert(PairedSync::inspect(packet, legacySizes[version]).valid);
   }
   assert(!PairedRgbw::validMode(3));
+
+  // State of the random nightly effect after the channel modes
+  using PairedSync::Nightly;
+  uint8_t nightly[128] = {};
+  nightly[11] = 12; nightly[39] = 1; nightly[40] = 36;
+  const size_t header = 41 + 36, position = header + PairedSync::HEADER_SIZE + 1, size = position + PairedSync::NIGHTLY_SIZE;
+  PairedSync::writeHeader(nightly, header, 0);
+  for (Nightly state : {Nightly::None, Nightly::Leader, Nightly::Off}) {
+    PairedSync::writeNightly(nightly, position, state);
+    assert(PairedSync::readNightly(nightly, size, PairedSync::inspect(nightly, size)) == state);
+    assert(PairedSync::readNightly(nightly, size - 1, PairedSync::inspect(nightly, size - 1)) == Nightly::None);
+    assert(PairedSync::inspect(nightly, position).hasTrailer); // older version
+    assert(PairedSync::readNightly(nightly, 41 + 36, PairedSync::inspect(nightly, 41 + 36)) == Nightly::None);
+  }
+  nightly[position + 1] = 9;
+  assert(PairedSync::readNightly(nightly, size, PairedSync::inspect(nightly, size)) == Nightly::None);
 }
 // AI: end
